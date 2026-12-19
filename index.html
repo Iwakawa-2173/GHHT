@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GHHT — Global Half-Hour Time</title>
+<style>
+  :root {
+    --bg: #05070b;
+    --bg2: #0a0e15;
+    --card: #0d131c;
+    --card2: #111925;
+    --text: #f2f5fa;
+    --muted: #8b97a8;
+    --accent: #56b6ff;
+    --accent2: #7ef0c4;
+    --border: #1d2836;
+    --glow: rgba(86, 182, 255, 0.35);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(86,182,255,0.10), transparent 60%),
+      radial-gradient(900px 500px at 80% 110%, rgba(126,240,196,0.06), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header.top {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    backdrop-filter: blur(14px);
+    background: rgba(5, 7, 11, 0.78);
+    border-bottom: 1px solid var(--border);
+  }
+  .top-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand .logo {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: #fff;
+    text-shadow: 0 0 18px var(--glow);
+  }
+  .brand .tag {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .langs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .langs button {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 12px;
+    cursor: pointer;
+    font-size: 0.78rem;
+    letter-spacing: 0.3px;
+    transition: all 0.15s ease;
+  }
+  .langs button:hover { color: var(--text); border-color: var(--accent); }
+  .langs button.active {
+    color: #06101f;
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 16px var(--glow);
+    font-weight: 700;
+  }
+
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 80px; }
+
+  .hero { text-align: center; padding: 28px 0 36px; }
+  .hero h1 {
+    margin: 0 0 8px;
+    font-size: 2.4rem;
+    letter-spacing: 4px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 0 32px var(--glow);
+  }
+  .hero p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .hero .std {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 4px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    color: var(--accent);
+    font-size: 0.75rem;
+    letter-spacing: 1.5px;
+  }
+
+  .card {
+    background: linear-gradient(180deg, var(--card), var(--card2));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+  }
+  .card h2 {
+    margin: 0 0 14px;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Clocks */
+  .clocks { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .clock { text-align: center; }
+  .clock .label {
+    color: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .clock .time {
+    font-size: 2.8rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 0 0 24px var(--glow);
+    margin-top: 4px;
+  }
+  .clock .sub {
+    color: var(--muted);
+    font-size: 0.78rem;
+    letter-spacing: 1px;
+    margin-top: 2px;
+    min-height: 1.2em;
+  }
+  .clock.ghht .time { color: var(--accent2); text-shadow: 0 0 24px rgba(126,240,196,0.35); }
+
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  input[type="number"] {
+    flex: 1;
+    min-width: 160px;
+    background: #05070b;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input[type="number"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(86,182,255,0.15);
+  }
+  button.calc, button.geo {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+  }
+  button.calc {
+    background: var(--accent);
+    color: #06101f;
+    box-shadow: 0 0 18px var(--glow);
+  }
+  button.geo {
+    background: transparent;
+    color: var(--accent2);
+    border: 1px solid var(--accent2);
+  }
+  button.geo:hover { background: rgba(126,240,196,0.08); }
+  button:active { transform: scale(0.97); }
+
+  .result {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .result div {
+    background: #05070b;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .result .k {
+    color: var(--muted);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+  }
+  .result .v {
+    font-size: 1.2rem;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+  }
+  .ok { color: var(--accent2) !important; text-shadow: 0 0 12px rgba(126,240,196,0.4); }
+  .bad { color: #ff8a8a !important; }
+
+  .spec { margin-top: 8px; }
+  .spec h3 {
+    margin: 26px 0 10px;
+    font-size: 1.1rem;
+    color: #fff;
+    letter-spacing: 0.5px;
+    border-left: 3px solid var(--accent);
+    padding-left: 12px;
+  }
+  .spec h4 {
+    margin: 18px 0 6px;
+    font-size: 0.95rem;
+    color: var(--accent);
+    letter-spacing: 0.3px;
+  }
+  .spec p { margin: 6px 0; color: #d7deea; }
+  .spec ul { margin: 6px 0 6px 18px; padding: 0; color: #d7deea; }
+  .spec li { margin: 4px 0; }
+  .spec code {
+    background: #05070b;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 0.9em;
+    color: var(--accent2);
+  }
+  .spec .formula {
+    display: block;
+    background: #05070b;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 8px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.95rem;
+    color: #eaf4ff;
+    letter-spacing: 0.3px;
+  }
+  .spec .note {
+    border-left: 3px solid var(--accent2);
+    padding: 8px 12px;
+    margin: 10px 0;
+    background: rgba(126,240,196,0.05);
+    border-radius: 0 8px 8px 0;
+    color: #c8f7e4;
+    font-size: 0.92rem;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+    padding: 24px 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 560px) {
+    .hero h1 { font-size: 1.8rem; letter-spacing: 3px; }
+    .clocks { grid-template-columns: 1fr; }
+    .clock .time { font-size: 2.1rem; }
+    .result { grid-template-columns: 1fr; }
+    .top-inner { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <span class="logo">GHHT</span>
+      <span class="tag" id="brandTag">Global Half-Hour Time</span>
+    </div>
+    <nav class="langs" id="langs"></nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1 id="heroTitle">GHHT</h1>
+    <p id="heroSub">Global Half-Hour Time System</p>
+    <span class="std" id="heroStd">INTERNATIONAL STANDARD GHHT-1</span>
+  </section>
+
+  <section class="card">
+    <div class="clocks">
+      <div class="clock">
+        <div class="label" id="utcLabel">UTC</div>
+        <div class="time" id="utcTime">--:--:--</div>
+        <div class="sub" id="utcSub"></div>
+      </div>
+      <div class="clock ghht">
+        <div class="label" id="ghhtLabel">GHHT</div>
+        <div class="time" id="ghhtTime">--:--:--</div>
+        <div class="sub" id="ghhtSub"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="calcHeading">Calculator</h2>
+    <div class="row">
+      <input type="number" id="lon" step="0.01" min="-180" max="180" value="0"
+             placeholder="Longitude (-180 … +180)">
+      <button class="geo" id="geoBtn">📍</button>
+      <button class="calc" id="calcBtn">→</button>
+    </div>
+    <div class="result">
+      <div><div class="k" id="kZone">Zone index (Iz)</div><div class="v" id="vZone">—</div></div>
+      <div><div class="k" id="kOffset">Offset (Oz)</div><div class="v" id="vOffset">—</div></div>
+      <div><div class="k" id="kNoon">Noon check</div><div class="v" id="vNoon">—</div></div>
+      <div><div class="k" id="kLoc">Location</div><div class="v" id="vLoc">—</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="specHeading">Standard Specification</h2>
+    <div class="spec" id="specContent"></div>
+  </section>
+</main>
+
+<footer>
+  <a href="https://github.com/Iwakawa-2173/GHHT" target="_blank" rel="noopener">GitHub / Iwakawa-2173 / GHHT</a>
+</footer>
+
+<script>
+/* ============ i18n ============ */
+const I18N = {
+  en: {
+    brandTag: "Global Half-Hour Time",
+    heroTitle: "GHHT",
+    heroSub: "Global Half-Hour Time System",
+    heroStd: "INTERNATIONAL STANDARD GHHT-1",
+    utcLabel: "Coordinated Universal Time (UTC)",
+    ghhtLabel: "Local GHHT",
+    calcHeading: "GHHT Calculator",
+    zone: "Zone index (Iz)",
+    offset: "Offset (Oz)",
+    noon: "Noon check",
+    loc: "Location",
+    noonOk: "OK (11:45–12:15)",
+    noonBad: "Out of range",
+    placeholder: "Longitude (-180 … +180)",
+    geoBtn: "Use my location",
+    geoOk: "Location detected",
+    geoDenied: "Permission denied",
+    geoUnavailable: "Unavailable",
+    geoTimeout: "Timeout",
+    geoUnsupported: "Geolocation unsupported",
+    specHeading: "Standard Specification",
+    spec: `
+      <h3>1. Purpose and Scope</h3>
+      <p>This standard defines the architecture, mathematical model, and rules for calculating Global Half-Hour Time (GHHT). The system is intended for the depoliticized synchronous division of the globe into fixed time zones oriented to physical-geographic coordinates, and excludes the use of administrative (state) borders and seasonal shifts (summer/winter time).</p>
+      <h3>2. Geometric and Temporal Structure</h3>
+      <h4>2.1. Base division unit (Time band)</h4>
+      <p>The globe is divided by longitude into <strong>48 equal geodesic zones (bands)</strong>. The width of one band is strictly <strong>7.5°</strong> of meridian arc. Each band corresponds to a unique integer zone index Iz in the range from <strong>−24 to +23</strong>.</p>
+      <h4>2.2. Centering and zone boundaries</h4>
+      <p>The reference point of the spatial grid is the <strong>Prime Meridian (0.0°)</strong>, which strictly defines the center of the central time zone (Iz = 0). The geographic boundaries of zone Iz = 0 lie between the meridians <strong>−3.75° and +3.75°</strong>.</p>
+      <span class="formula">Iz = round(λ / 7.5)</span>
+      <p>For any arbitrary point on the planet with longitude λ (−180.0° ≤ λ &lt; +180.0°), the time zone index is determined by mathematical rounding to the nearest grid step.</p>
+      <h4>2.3. Zone local time scale (Offset)</h4>
+      <p>The internal time within each zone is shifted relative to the central zone (Iz = 0) by a fixed amount that is a multiple of <strong>0.5 hours (30 minutes)</strong>:</p>
+      <span class="formula">Oz = Iz × 0.5 h</span>
+      <p>The local time designation is formed as <code>GHHT ± [offset in hours]</code>. Example: for a zone with index +5, the designation is <code>GHHT+2.5</code>.</p>
+      <h4>2.4. Astronomical accuracy criterion (Zenith)</h4>
+      <p>Within any GHHT zone, the calculated local noon (the highest position of the Sun — Zenith) is tied to the geodesic longitude of the observation meridian λ.</p>
+      <div class="note">Standard note: thanks to the half-degree grid step, at any point on Earth the true astronomical noon by local GHHT clocks is guaranteed to occur in the range from 11:45 to 12:15 (maximum deviation does not exceed ±15 minutes).</div>
+      <h3>3. Integration with Coordinated Universal Time (UTC)</h3>
+      <h4>3.1. Basic scale binding</h4>
+      <p><strong>Time zero point:</strong> The time scale of the central zone GHHT+0.0 at the 0.0° meridian is fully equivalent to the <strong>UTC (Greenwich)</strong> time scale. The increment of seconds, minutes, and hours in GHHT fully coincides with the metric of the UTC scale.</p>
+      <h4>3.2. Conversion of UTC time to local GHHT time</h4>
+      <p>To calculate the current local GHHT time at a geographic point with longitude λ, algebraic addition with the calculated time shift interval Δt is applied to the UTC scale reading:</p>
+      <span class="formula">T_GHHT = T_UTC + Δt</span>
+      <span class="formula">Δt = round(λ / 7.5) × 0.5 h</span>
+      <h4>3.3. Synchronization requirements (Metrological assurance)</h4>
+      <p>To guarantee system accuracy, software and hardware complexes implementing the GHHT standard must support two modes of UTC scale verification:</p>
+      <ul>
+        <li><strong>Autonomous (internal) mode:</strong> Continuous reading of the hardware platform's system clock under the operating system.</li>
+        <li><strong>Network (reference) mode:</strong> Forced periodic synchronization with primary time reference servers via <strong>NTP (Network Time Protocol)</strong>. The device must calculate the network offset ΔNTP relative to the system clock.</li>
+      </ul>
+      <p>If an NTP server is available, the corrected scale must be used for GHHT calculation. If communication is lost, the device must automatically switch to autonomous mode with status fixation.</p>
+    `
+  },
+  ru: {
+    brandTag: "Глобальное получасовое время",
+    heroTitle: "GHHT",
+    heroSub: "Глобальная система получасового времени",
+    heroStd: "МЕЖДУНАРОДНЫЙ СТАНДАРТ GHHT-1",
+    utcLabel: "Всемирное координированное время (UTC)",
+    ghhtLabel: "Локальное GHHT",
+    calcHeading: "Калькулятор GHHT",
+    zone: "Индекс зоны (Iz)",
+    offset: "Смещение (Oz)",
+    noon: "Проверка полудня",
+    loc: "Местоположение",
+    noonOk: "ОК (11:45–12:15)",
+    noonBad: "Вне диапазона",
+    placeholder: "Долгота (-180 … +180)",
+    geoBtn: "Моё местоположение",
+    geoOk: "Местоположение определено",
+    geoDenied: "Доступ запрещён",
+    geoUnavailable: "Недоступно",
+    geoTimeout: "Таймаут",
+    geoUnsupported: "Геолокация не поддерживается",
+    specHeading: "Спецификация стандарта",
+    spec: `
+      <h3>1. Назначение и область применения</h3>
+      <p>Настоящий стандарт определяет архитектуру, математическую модель и правила исчисления Глобального Получасового Времени (GHHT). Система предназначена для деполитизированного синхронного деления земного шара на фиксированные временные зоны, ориентированные на физико-географические координаты, и исключает использование административных (государственных) границ и сезонных сдвигов (летнее/зимнее время).</p>
+      <h3>2. Геометрическая и временная структура системы</h3>
+      <h4>2.1. Базовая единица деления (Временная полоса)</h4>
+      <p>Земной шар разделён по долготе на <strong>48 равных геодезических зон (полос)</strong>. Ширина одной временной полосы составляет строго <strong>7.5°</strong> дуги меридиана. Каждой полосе соответствует уникальный целочисленный индекс зоны Iz в диапазоне от <strong>−24 до +23</strong>.</p>
+      <h4>2.2. Центрирование и границы зон</h4>
+      <p>Базовой точкой отсчёта пространственной сетки является <strong>Нулевой меридиан (0.0°)</strong>, который строго определяет центр центральной временной зоны (Iz = 0). Географические границы зоны Iz = 0 пролегают между меридианами <strong>−3.75° и +3.75°</strong>.</p>
+      <span class="formula">Iz = round(λ / 7.5)</span>
+      <p>Для любой произвольной точки на планете с долготой λ (−180.0° ≤ λ &lt; +180.0°) индекс временной зоны определяется путём математического округления до ближайшего шага сетки.</p>
+      <h4>2.3. Шкала локального времени зон (Смещение)</h4>
+      <p>Внутреннее время внутри каждой зоны сдвинуто относительно центральной зоны (Iz = 0) на фиксированную величину, кратную <strong>0.5 часа (30 минутам)</strong>:</p>
+      <span class="formula">Oz = Iz × 0.5 ч</span>
+      <p>Обозначение локального времени формируется как <code>GHHT ± [смещение в часах]</code>. Пример: для зоны с индексом +5 обозначение имеет вид <code>GHHT+2.5</code>.</p>
+      <h4>2.4. Астрономический критерий точности (Зенит)</h4>
+      <p>Внутри любой зоны системы GHHT расчётный локальный полдень (наивысшая точка нахождения Солнца — Зенит) привязан к геодезической долготе меридиана наблюдения λ.</p>
+      <div class="note">Примечание стандарта: благодаря полуградусному шагу сетки, в любой точке Земли истинный астрономический полдень по локальным часам GHHT гарантированно наступает в диапазоне от 11:45 до 12:15 (максимальное отклонение не превышает ±15 минут).</div>
+      <h3>3. Интеграция с Всемирным координированным временем (UTC)</h3>
+      <h4>3.1. Базовая привязка шкал</h4>
+      <p><strong>Временной нуль-пункт:</strong> Шкала времени центральной зоны GHHT+0.0 на меридиане 0.0° полностью эквивалентна шкале времени <strong>UTC (Гринвич)</strong>. Приращение секунд, минут и часов в системе GHHT полностью совпадает с метрикой шкалы UTC.</p>
+      <h4>3.2. Преобразование времени UTC в локальное время GHHT</h4>
+      <p>Для вычисления текущего локального времени GHHT в географической точке с долготой λ к показанию шкалы UTC применяется алгебраическое сложение с расчётным временным интервалом сдвига Δt:</p>
+      <span class="formula">T_GHHT = T_UTC + Δt</span>
+      <span class="formula">Δt = round(λ / 7.5) × 0.5 ч</span>
+      <h4>3.3. Требования к синхронизации (Метрологическое обеспечение)</h4>
+      <p>Для гарантирования системной точности программно-аппаратные комплексы, реализующие стандарт GHHT, должны поддерживать два режима верификации шкалы UTC:</p>
+      <ul>
+        <li><strong>Автономный (внутренний) режим:</strong> Непрерывное чтение системных часов аппаратной платформы под управлением операционной системы.</li>
+        <li><strong>Сетевой (эталонный) режим:</strong> Принудительная периодическая синхронизация с серверами первичного эталона времени по протоколу <strong>NTP (Network Time Protocol)</strong>. Устройство обязано вычислять сетевое смещение ΔNTP относительно системных часов.</li>
+      </ul>
+      <p>В случае доступности NTP-сервера для расчёта времени GHHT обязана применяться скорректированная шкала. При потере связи устройство обязано автоматически переходить в автономный режим с фиксацией статуса.</p>
+    `
+  },
+  zh: {
+    brandTag: "全球半小时时间",
+    heroTitle: "GHHT",
+    heroSub: "全球半小时时间系统",
+    heroStd: "国际标准 GHHT-1",
+    utcLabel: "协调世界时 (UTC)",
+    ghhtLabel: "本地 GHHT",
+    calcHeading: "GHHT 计算器",
+    zone: "区索引 (Iz)",
+    offset: "偏移 (Oz)",
+    noon: "正午检查",
+    loc: "位置",
+    noonOk: "正常 (11:45–12:15)",
+    noonBad: "超出范围",
+    placeholder: "经度 (-180 … +180)",
+    geoBtn: "使用我的位置",
+    geoOk: "已定位",
+    geoDenied: "权限被拒绝",
+    geoUnavailable: "不可用",
+    geoTimeout: "超时",
+    geoUnsupported: "不支持地理定位",
+    specHeading: "标准规范",
+    spec: `
+      <h3>1. 目的和适用范围</h3>
+      <p>本标准定义了全球半小时时间（GHHT）的架构、数学模型和计算规则。该系统旨在将地球按物理地理坐标同步划分为固定的时区，实现去政治化，并排除使用行政（国家）边界和季节性调整（夏令时/冬令时）。</p>
+      <h3>2. 系统的几何和时间结构</h3>
+      <h4>2.1. 基本划分单位（时间带）</h4>
+      <p>地球按经度划分为 <strong>48 个相等的测地学区（带）</strong>。一个时间带的宽度严格为子午线弧的 <strong>7.5°</strong>。每个带对应一个唯一的整数区索引 Iz，范围为 <strong>−24 至 +23</strong>。</p>
+      <h4>2.2. 中心定位和区域边界</h4>
+      <p>空间网格的基准点是<strong>本初子午线（0.0°）</strong>，它严格定义中央时区（Iz = 0）的中心。Iz = 0 区的地理边界位于子午线 <strong>−3.75° 和 +3.75°</strong> 之间。</p>
+      <span class="formula">Iz = round(λ / 7.5)</span>
+      <p>对于地球上任意经度为 λ 的点（−180.0° ≤ λ &lt; +180.0°），时区索引通过数学舍入到最近的网格步长来确定。</p>
+      <h4>2.3. 区域本地时间标度（偏移）</h4>
+      <p>每个区域内的内部时间相对于中央区（Iz = 0）偏移一个固定的量，该量为 <strong>0.5 小时（30 分钟）</strong> 的倍数：</p>
+      <span class="formula">Oz = Iz × 0.5 h</span>
+      <p>本地时间标识形如 <code>GHHT ± [以小时为单位的偏移]</code>。示例：对于索引为 +5 的区域，标识为 <code>GHHT+2.5</code>。</p>
+      <h4>2.4. 天文精度标准（天顶）</h4>
+      <p>在任何 GHHT 区域内，计算的本地正午（太阳的最高位置——天顶）与观测子午线的测地经度 λ 相关联。</p>
+      <div class="note">标准说明：由于半度网格步长，在地球上任何地点，按本地 GHHT 时钟的真实天文正午保证出现在 11:45 至 12:15 之间（最大偏差不超过 ±15 分钟）。</div>
+      <h3>3. 与协调世界时（UTC）的集成</h3>
+      <h4>3.1. 基本标度绑定</h4>
+      <p><strong>时间零点：</strong>中央区 GHHT+0.0 在 0.0° 子午线上的时间标度完全等同于 <strong>UTC（格林尼治）</strong> 时间标度。GHHT 系统中秒、分和小时的增量与 UTC 标度的度量完全一致。</p>
+      <h4>3.2. 将 UTC 时间转换为本地 GHHT 时间</h4>
+      <p>要计算经度为 λ 的地理点处的当前本地 GHHT 时间，对 UTC 标度读数应用与计算的时间偏移间隔 Δt 的代数加法：</p>
+      <span class="formula">T_GHHT = T_UTC + Δt</span>
+      <span class="formula">Δt = round(λ / 7.5) × 0.5 h</span>
+      <h4>3.3. 同步要求（计量保障）</h4>
+      <p>为保证系统精度，实现 GHHT 标准的软件和硬件综合体必须支持两种 UTC 标度验证模式：</p>
+      <ul>
+        <li><strong>自主（内部）模式：</strong>在操作系统下连续读取硬件平台的系统时钟。</li>
+        <li><strong>网络（参考）模式：</strong>通过 <strong>NTP（网络时间协议）</strong> 与主时间基准服务器强制周期性同步。设备必须计算相对于系统时钟的网络偏移 ΔNTP。</li>
+      </ul>
+      <p>如果 NTP 服务器可用，则必须使用校正后的标度进行 GHHT 计算。如果通信丢失，设备必须自动切换到自主模式并固定状态。</p>
+    `
+  },
+  ja: {
+    brandTag: "全球半時間",
+    heroTitle: "GHHT",
+    heroSub: "全球半時間システム",
+    heroStd: "国際標準 GHHT-1",
+    utcLabel: "協定世界時 (UTC)",
+    ghhtLabel: "現地 GHHT",
+    calcHeading: "GHHT 計算機",
+    zone: "帯インデックス (Iz)",
+    offset: "オフセット (Oz)",
+    noon: "正午チェック",
+    loc: "位置",
+    noonOk: "OK (11:45–12:15)",
+    noonBad: "範囲外",
+    placeholder: "経度 (-180 … +180)",
+    geoBtn: "現在地を使用",
+    geoOk: "位置情報を取得",
+    geoDenied: "許可が拒否されました",
+    geoUnavailable: "利用不可",
+    geoTimeout: "タイムアウト",
+    geoUnsupported: "位置情報非対応",
+    specHeading: "標準仕様",
+    spec: `
+      <h3>1. 目的および適用範囲</h3>
+      <p>本標準は、全球半時間（GHHT）のアーキテクチャ、数学モデル、および計算規則を定義する。本システムは、地球を物理地理座標に基づく固定された時間帯に同期分割することを目的とし、脱政治化を図り、行政（国家）境界および季節調整（夏時間/冬時間）の使用を排除する。</p>
+      <h3>2. システムの幾何学的および時間的構造</h3>
+      <h4>2.1. 基本分割単位（時間帯）</h4>
+      <p>地球は経度によって <strong>48 の等しい測地帯（帯）</strong> に分割される。1つの時間帯の幅は子午線弧の厳密に <strong>7.5°</strong> である。各帯は <strong>−24 から +23</strong> の範囲の一意の整数帯インデックス Iz に対応する。</p>
+      <h4>2.2. 中心配置と帯境界</h4>
+      <p>空間グリッドの基準点は<strong>本初子午線（0.0°）</strong>であり、中央時間帯（Iz = 0）の中心を厳密に定義する。Iz = 0 の帯の地理的境界は子午線 <strong>−3.75° と +3.75°</strong> の間に位置する。</p>
+      <span class="formula">Iz = round(λ / 7.5)</span>
+      <p>地球上の任意の経度 λ の点（−180.0° ≤ λ &lt; +180.0°）について、時間帯インデックスは最近接のグリッドステップへの数学的丸めによって決定される。</p>
+      <h4>2.3. 帯の現地時間スケール（オフセット）</h4>
+      <p>各帯内の内部時間は、中央帯（Iz = 0）に対して <strong>0.5 時間（30 分）</strong> の倍数である固定量だけシフトされる：</p>
+      <span class="formula">Oz = Iz × 0.5 h</span>
+      <p>現地時間の表記は <code>GHHT ± [時間単位のオフセット]</code> の形式で形成される。例：インデックス +5 の帯の場合、表記は <code>GHHT+2.5</code> となる。</p>
+      <h4>2.4. 天文精度基準（天頂）</h4>
+      <p>任意の GHHT 帯内において、計算された現地正午（太陽の最高位置——天頂）は観測子午線の測地経度 λ に結び付けられる。</p>
+      <div class="note">標準注記：半度グリッドステップのおかげで、地球上の任意の地点において、現地 GHHT 時計による真の天文正午は 11:45 から 12:15 の範囲で必ず発生する（最大偏差は ±15 分を超えない）。</div>
+      <h3>3. 協定世界時（UTC）との統合</h3>
+      <h4>3.1. 基本スケールの結合</h4>
+      <p><strong>時間零点：</strong>0.0° 子午線における中央帯 GHHT+0.0 の時間スケールは、<strong>UTC（グリニッジ）</strong> 時間スケールと完全に等価である。GHHT システムにおける秒、分、時間の増分は UTC スケールの計量と完全に一致する。</p>
+      <h4>3.2. UTC 時間から現地 GHHT 時間への変換</h4>
+      <p>経度 λ の地理的地点における現在の現地 GHHT 時間を計算するには、UTC スケールの読み取り値に、計算された時間シフト間隔 Δt の代数的加算を適用する：</p>
+      <span class="formula">T_GHHT = T_UTC + Δt</span>
+      <span class="formula">Δt = round(λ / 7.5) × 0.5 h</span>
+      <h4>3.3. 同期要件（計量保証）</h4>
+      <p>システム精度を保証するため、GHHT 標準を実装するソフトウェアおよびハードウェア複合体は、UTC スケール検証の2つのモードをサポートしなければならない：</p>
+      <ul>
+        <li><strong>自律（内部）モード：</strong>オペレーティングシステム下でのハードウェアプラットフォームのシステムクロックの連続読み取り。</li>
+        <li><strong>ネットワーク（参照）モード：</strong><strong>NTP（ネットワークタイムプロトコル）</strong> による一次時間基準サーバーとの強制的な定期同期。デバイスはシステムクロックに対するネットワークオフセット ΔNTP を計算しなければならない。</li>
+      </ul>
+      <p>NTP サーバーが利用可能な場合、GHHT 計算には補正されたスケールを使用しなければならない。通信が失われた場合、デバイスは自動的に自律モードに切り替え、ステータスを固定しなければならない。</p>
+    `
+  },
+  ko: {
+    brandTag: "글로벌 반시간",
+    heroTitle: "GHHT",
+    heroSub: "글로벌 반시간 시스템",
+    heroStd: "국제 표준 GHHT-1",
+    utcLabel: "협정 세계시 (UTC)",
+    ghhtLabel: "현지 GHHT",
+    calcHeading: "GHHT 계산기",
+    zone: "구역 인덱스 (Iz)",
+    offset: "오프셋 (Oz)",
+    noon: "정오 확인",
+    loc: "위치",
+    noonOk: "정상 (11:45–12:15)",
+    noonBad: "범위 밖",
+    placeholder: "경도 (-180 … +180)",
+    geoBtn: "내 위치 사용",
+    geoOk: "위치 확인됨",
+    geoDenied: "권한 거부됨",
+    geoUnavailable: "사용 불가",
+    geoTimeout: "시간 초과",
+    geoUnsupported: "지오로케이션 미지원",
+    specHeading: "표준 사양",
+    spec: `
+      <h3>1. 목적 및 적용 범위</h3>
+      <p>본 표준은 글로벌 반시간(GHHT)의 아키텍처, 수학적 모델 및 계산 규칙을 정의한다. 본 시스템은 지구를 물리지리적 좌표에 기반한 고정 시간대들로 동기 분할하는 것을 목적으로 하며, 탈정치화를 도모하고 행정(국가) 경계 및 계절 조정(서머타임/윈터타임)의 사용을 배제한다.</p>
+      <h3>2. 시스템의 기하학적 및 시간적 구조</h3>
+      <h4>2.1. 기본 분할 단위(시간대)</h4>
+      <p>지구는 경도에 따라 <strong>48개의 동일한 측지 구역(대)</strong>으로 분할된다. 하나의 시간대 폭은 자오선 호의 엄격히 <strong>7.5°</strong>이다. 각 대는 <strong>−24에서 +23</strong> 범위의 고유한 정수 구역 인덱스 Iz에 대응한다.</p>
+      <h4>2.2. 중심 설정 및 구역 경계</h4>
+      <p>공간 그리드의 기준점은 <strong>본초자오선(0.0°)</strong>이며, 이는 중앙 시간대(Iz = 0)의 중심을 엄격히 정의한다. Iz = 0 구역의 지리적 경계는 자오선 <strong>−3.75°와 +3.75°</strong> 사이에 위치한다.</p>
+      <span class="formula">Iz = round(λ / 7.5)</span>
+      <p>지구상의 임의의 경도 λ 지점(−180.0° ≤ λ &lt; +180.0°)에 대해, 시간대 인덱스는 가장 가까운 그리드 단계로의 수학적 반올림에 의해 결정된다.</p>
+      <h4>2.3. 구역 현지 시간 척도(오프셋)</h4>
+      <p>각 구역 내부의 시간은 중앙 구역(Iz = 0)에 대해 <strong>0.5시간(30분)</strong>의 배수인 고정량만큼 이동된다:</p>
+      <span class="formula">Oz = Iz × 0.5 h</span>
+      <p>현지 시간 표기는 <code>GHHT ± [시간 단위 오프셋]</code> 형식으로 구성된다. 예: 인덱스 +5인 구역의 경우 표기는 <code>GHHT+2.5</code>이다.</p>
+      <h4>2.4. 천문 정밀도 기준(천정)</h4>
+      <p>임의의 GHHT 구역 내에서 계산된 현지 정오(태양의 최고 위치——천정)는 관측 자오선의 측지 경도 λ에 연결된다.</p>
+      <div class="note">표준 주석: 반도 그리드 단계 덕분에, 지구상의 임의의 지점에서 현지 GHHT 시계에 의한 진정한 천문 정오는 11:45에서 12:15 범위에서 반드시 발생한다(최대 편차는 ±15분을 초과하지 않는다).</div>
+      <h3>3. 협정 세계시(UTC)와의 통합</h3>
+      <h4>3.1. 기본 척도 결합</h4>
+      <p><strong>시간 영점:</strong> 0.0° 자오선에서 중앙 구역 GHHT+0.0의 시간 척도는 <strong>UTC(그리니치)</strong> 시간 척도와 완전히 동등하다. GHHT 시스템에서 초, 분, 시간의 증분은 UTC 척도의 계량과 완전히 일치한다.</p>
+      <h4>3.2. UTC 시간에서 현지 GHHT 시간으로의 변환</h4>
+      <p>경도 λ의 지리적 지점에서 현재 현지 GHHT 시간을 계산하려면, UTC 척도 판독값에 계산된 시간 이동 간격 Δt의 대수적 덧셈을 적용한다:</p>
+      <span class="formula">T_GHHT = T_UTC + Δt</span>
+      <span class="formula">Δt = round(λ / 7.5) × 0.5 h</span>
+      <h4>3.3. 동기화 요구사항(계량 보증)</h4>
+      <p>시스템 정밀도를 보장하기 위해, GHHT 표준을 구현하는 소프트웨어 및 하드웨어 복합체는 UTC 척도 검증의 두 가지 모드를 지원해야 한다:</p>
+      <ul>
+        <li><strong>자율(내부) 모드:</strong> 운영 체제 하에서 하드웨어 플랫폼의 시스템 시계를 연속적으로 읽는 것.</li>
+        <li><strong>네트워크(참조) 모드:</strong> <strong>NTP(네트워크 시간 프로토콜)</strong>를 통한 1차 시간 기준 서버와의 강제 주기적 동기화. 장치는 시스템 시계에 대한 네트워크 오프셋 ΔNTP를 계산해야 한다.</li>
+      </ul>
+      <p>NTP 서버를 사용할 수 있는 경우, GHHT 계산에는 보정된 척도를 사용해야 한다. 통신이 손실되면 장치는 자동으로 자율 모드로 전환하고 상태를 고정해야 한다.</p>
+    `
+  }
+};
+
+const LANGS = [
+  { code: "en", label: "EN" },
+  { code: "ru", label: "RU" },
+  { code: "zh", label: "中文" },
+  { code: "ja", label: "日本語" },
+  { code: "ko", label: "한국어" }
+];
+
+let currentLang = localStorage.getItem("ghht_lang") || "en";
+if (!I18N[currentLang]) currentLang = "en";
+
+const $ = id => document.getElementById(id);
+
+/* ============ Language UI ============ */
+function renderLangs() {
+  const nav = $("langs");
+  nav.innerHTML = "";
+  LANGS.forEach(l => {
+    const b = document.createElement("button");
+    b.textContent = l.label;
+    if (l.code === currentLang) b.classList.add("active");
+    b.onclick = () => {
+      currentLang = l.code;
+      localStorage.setItem("ghht_lang", l.code);
+      applyLang();
+      renderLangs();
+      update();
+    };
+    nav.appendChild(b);
+  });
+}
+
+function applyLang() {
+  const t = I18N[currentLang];
+  $("brandTag").textContent = t.brandTag;
+  $("heroTitle").textContent = t.heroTitle;
+  $("heroSub").textContent = t.heroSub;
+  $("heroStd").textContent = t.heroStd;
+  $("utcLabel").textContent = t.utcLabel;
+  $("ghhtLabel").textContent = t.ghhtLabel;
+  $("calcHeading").textContent = t.calcHeading;
+  $("kZone").textContent = t.zone;
+  $("kOffset").textContent = t.offset;
+  $("kNoon").textContent = t.noon;
+  $("kLoc").textContent = t.loc;
+  $("lon").placeholder = t.placeholder;
+  $("geoBtn").textContent = "📍 " + t.geoBtn;
+  $("specHeading").textContent = t.specHeading;
+  $("specContent").innerHTML = t.spec;
+  document.documentElement.lang = currentLang;
+}
+
+/* ============ Clock & Calculator ============ */
+function pad(n) { return String(n).padStart(2, "0"); }
+function formatTime(date) {
+  return pad(date.getUTCHours()) + ":" + pad(date.getUTCMinutes()) + ":" + pad(date.getUTCSeconds());
+}
+
+function compute() {
+  const lon = parseFloat($("lon").value);
+  const t = I18N[currentLang];
+  if (isNaN(lon) || lon < -180 || lon > 180) {
+    $("vZone").textContent = "—";
+    $("vOffset").textContent = "—";
+    $("vNoon").textContent = "—";
+    $("vNoon").className = "v";
+    $("ghhtTime").textContent = "--:--:--";
+    $("ghhtSub").textContent = "";
+    return;
+  }
+  const iz = Math.round(lon / 7.5);
+  const oz = iz * 0.5;
+
+  const now = new Date();
+  const ghhtDate = new Date(now.getTime() + oz * 3600 * 1000);
+
+  // Big GHHT clock
+  $("ghhtTime").textContent = formatTime(ghhtDate);
+  $("ghhtSub").textContent = "GHHT" + (oz >= 0 ? "+" : "") + oz.toFixed(1) + " · " + t.offset + " " + (oz >= 0 ? "+" : "") + oz.toFixed(1) + " h";
+
+  // Result tiles
+  $("vZone").textContent = (iz >= 0 ? "+" : "") + iz;
+  $("vOffset").textContent = (oz >= 0 ? "+" : "") + oz.toFixed(1) + " h";
+
+  const mins = ghhtDate.getUTCHours() * 60 + ghhtDate.getUTCMinutes();
+  const inRange = mins >= 11 * 60 + 45 && mins <= 12 * 60 + 15;
+  $("vNoon").textContent = inRange ? t.noonOk : t.noonBad;
+  $("vNoon").className = "v " + (inRange ? "ok" : "bad");
+}
+
+function update() {
+  $("utcTime").textContent = formatTime(new Date());
+  compute();
+}
+
+/* ============ Geolocation ============ */
+function locate() {
+  const t = I18N[currentLang];
+  const status = (msg, ok) => {
+    $("vLoc").textContent = msg;
+    $("vLoc").className = "v " + (ok ? "ok" : "bad");
+  };
+  if (!("geolocation" in navigator)) {
+    status(t.geoUnsupported, false);
+    return;
+  }
+  status("…", true);
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const lon = pos.coords.longitude;
+      $("lon").value = lon.toFixed(2);
+      compute();
+      status(t.geoOk + " (" + lon.toFixed(2) + "°)", true);
+    },
+    err => {
+      if (err.code === 1) status(t.geoDenied, false);
+      else if (err.code === 2) status(t.geoUnavailable, false);
+      else if (err.code === 3) status(t.geoTimeout, false);
+      else status(t.geoUnavailable, false);
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+  );
+}
+
+$("calcBtn").onclick = compute;
+$("geoBtn").onclick = locate;
+$("lon").addEventListener("input", compute);
+
+renderLangs();
+applyLang();
+update();
+setInterval(update, 1000);
+</script>
+</body>
+</html>
